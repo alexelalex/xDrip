@@ -9,7 +9,7 @@ android {
 //        abortOnError false
     }
     defaultConfig {
-        applicationId "com.eveningoutpost.dexdrip"
+        applicationId "com.eveningoutpost.dexdrip.tandem"
         minSdkVersion 21
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion 23
@@ -20,7 +20,7 @@ android {
         buildConfigField "long", "buildTimestamp", generateTimestamp()
         buildConfigField "int", "targetSDK", targetSdkVersion.mApiLevel.toString()
 
-        applicationId = "com.eveningoutpost.dexdrip"
+        applicationId = "com.eveningoutpost.dexdrip.tandem" // must match the phone app for Wear data sync
         resValue "string", "label_xdrip", "XDrip"
         resValue "string", "label_xdrip_large", "XDrip(Large)"
         resValue "string", "label_xdrip_big_chart", "XDrip(BigChart)"

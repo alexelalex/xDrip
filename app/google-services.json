@@ -48,6 +48,49 @@
           "status": 1
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:10591810485:android:b70845957aa2e415",
+        "android_client_info": {
+          "package_name": "com.eveningoutpost.dexdrip.tandem"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "10591810485-upgrnlqjblrcuad3bu80ouvr7osfoh4i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.eveningoutpost.dexdrip.tandem"
+          }
+        },
+        {
+          "client_id": "10591810485-0quj31nt2aac7jkt7odbmg2nme2dqar3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgbeeITUidfer8MkMffMZRN_ueXfhAxzc"
+        }
+      ],
+      "services": {
+        "analytics_service": {
+          "status": 1
+        },
+        "appinvite_service": {
+          "status": 1,
+          "other_platform_oauth_client": [
+            {
+              "client_id": "10591810485-0quj31nt2aac7jkt7odbmg2nme2dqar3.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        },
+        "ads_service": {
+          "status": 1
+        }
+      }
     }
   ],
   "configuration_version": "1"

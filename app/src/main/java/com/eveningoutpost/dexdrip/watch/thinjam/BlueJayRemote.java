@@ -71,8 +71,7 @@ public class BlueJayRemote {
             intent.putExtra(ThinJamApiReceiver.API_BYTES, bytes);
         }
 
-        // TODO set destination package
-        intent.setPackage("com.eveningoutpost.dexdrip");
+        intent.setPackage(getAppContext().getPackageName());
 
         intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
         getAppContext().sendBroadcast(intent);
