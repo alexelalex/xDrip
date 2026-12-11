@@ -1270,6 +1270,14 @@
                 android:switchTextOff="@string/short_off_text_for_switches"
                 android:switchTextOn="@string/short_on_text_for_switches"
                 android:title="@string/title_tandem_ble_enabled" />
+            <ListPreference
+                android:defaultValue="tandem_app"
+                android:dependency="tandem_ble_enabled"
+                android:entries="@array/tandem_mode_entries"
+                android:entryValues="@array/tandem_mode_values"
+                android:key="tandem_connection_mode"
+                android:summary="%s"
+                android:title="@string/title_tandem_connection_mode" />
             <EditTextPreference
                 android:dependency="tandem_ble_enabled"
                 android:key="tandem_pairing_code"

@@ -107,8 +107,13 @@ public class TandemPumpService extends ForegroundService {
                 if (pump.lastIobTime > 0) l.add(new StatusItem("Last pump IOB", JoH.qs(pump.lastIob, 2) + "U, " + JoH.niceTimeScalar(JoH.msSince(pump.lastIobTime)) + " ago"));
                 if (pump.lastError != null) l.add(new StatusItem("Last error", pump.lastError, BAD));
             }
-            l.add(new StatusItem("Pairing code", TandemEntry.pairingCode().isEmpty() ? "not entered" : "entered"));
-            l.add(new StatusItem("Share with Tandem app", TandemEntry.shareWithTconnectApp() ? "Yes" : "No"));
+            if (TandemEntry.useTandemAppPairing()) {
+                l.add(new StatusItem("Connection mode", "Using the Tandem app's pairing"));
+            } else {
+                l.add(new StatusItem("Connection mode", "Own pairing"));
+                l.add(new StatusItem("Pairing code", TandemEntry.pairingCode().isEmpty() ? "not entered" : "entered"));
+                l.add(new StatusItem("Share with Tandem app", TandemEntry.shareWithTconnectApp() ? "Yes" : "No"));
+            }
         }
         if (TandemEntry.isSourceEnabled()) {
             l.add(new StatusItem());

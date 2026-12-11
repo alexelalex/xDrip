@@ -4,10 +4,19 @@
     <string name="summary_tandem_screen" translatable="false">Live insulin on board from a t:slim X2 / Mobi (Bluetooth, read-only) or Tandem Source</string>
     <string name="title_tandem_ble_enabled" translatable="false">Connect to pump over Bluetooth</string>
     <string name="summary_tandem_ble_enabled" translatable="false">Read-only: IOB, battery and cartridge. Never sends insulin commands.</string>
+    <string name="title_tandem_connection_mode" translatable="false">How to connect</string>
+    <string-array name="tandem_mode_entries" translatable="false">
+        <item>Use the Tandem app\'s pairing (no code; app must stay installed and logged in)</item>
+        <item>Pair xDrip with its own code (may unpair the Tandem app)</item>
+    </string-array>
+    <string-array name="tandem_mode_values" translatable="false">
+        <item>tandem_app</item>
+        <item>own</item>
+    </string-array>
     <string name="title_tandem_pairing_code" translatable="false">Pump pairing code</string>
-    <string name="summary_tandem_pairing_code" translatable="false">On the pump: Options → Device Settings → Bluetooth Settings → Pair Device. Enter the 6-character code (16 on old firmware).</string>
+    <string name="summary_tandem_pairing_code" translatable="false">Only for "Pair xDrip with its own code". On the pump: Options → Device Settings → Bluetooth Settings → Pair Device. Enter the 6-character code (16 on old firmware).</string>
     <string name="title_tandem_share_tconnect" translatable="false">Share connection with Tandem app</string>
-    <string name="summary_tandem_share_tconnect" translatable="false">Keep the official t:slim / Mobi app connected on this phone alongside xDrip</string>
+    <string name="summary_tandem_share_tconnect" translatable="false">Only for own pairing: keep the official app connected on this phone alongside xDrip</string>
     <string name="title_tandem_source_enabled" translatable="false">Tandem Source cloud fallback</string>
     <string name="summary_tandem_source_enabled" translatable="false">When Bluetooth has no fresh IOB, use the last bolus IOB uploaded to Tandem Source (often 30+ min behind)</string>
     <string name="title_tandem_source_email" translatable="false">Tandem Source email</string>

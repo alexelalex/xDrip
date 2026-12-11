@@ -10,6 +10,7 @@ public class TandemEntry {
     public static final String PREF_BLE_ENABLED = "tandem_ble_enabled";
     public static final String PREF_PAIRING_CODE = "tandem_pairing_code";
     public static final String PREF_SHARE_TCONNECT = "tandem_share_tconnect";
+    public static final String PREF_CONNECTION_MODE = "tandem_connection_mode";
     public static final String PREF_SOURCE_ENABLED = "tandem_source_enabled";
     public static final String PREF_SOURCE_EMAIL = "tandem_source_email";
     public static final String PREF_SOURCE_PASSWORD = "tandem_source_password";
@@ -31,6 +32,11 @@ public class TandemEntry {
 
     public static String pairingCode() {
         return Pref.getString(PREF_PAIRING_CODE, "").trim().replace("-", "").replace(" ", "");
+    }
+
+    // "tandem_app": piggyback on the official app's authenticated link; "own": pair with a code.
+    public static boolean useTandemAppPairing() {
+        return !"own".equals(Pref.getString(PREF_CONNECTION_MODE, "tandem_app"));
     }
 
     public static boolean shareWithTconnectApp() {

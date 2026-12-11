@@ -1633,7 +1633,7 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
                 Inevitable.task("tandem-prefs", 500, TandemEntry::settingsChanged); // after the value is saved
                 return true;
             };
-            for (final String key : new String[]{TandemEntry.PREF_BLE_ENABLED, TandemEntry.PREF_PAIRING_CODE, TandemEntry.PREF_SHARE_TCONNECT,
+            for (final String key : new String[]{TandemEntry.PREF_BLE_ENABLED, TandemEntry.PREF_PAIRING_CODE, TandemEntry.PREF_SHARE_TCONNECT, TandemEntry.PREF_CONNECTION_MODE,
                     TandemEntry.PREF_SOURCE_ENABLED, TandemEntry.PREF_SOURCE_EMAIL, TandemEntry.PREF_SOURCE_PASSWORD, TandemEntry.PREF_SOURCE_REGION}) {
                 final Preference pref = findPreference(key);
                 if (pref != null) pref.setOnPreferenceChangeListener(tandemChanged);

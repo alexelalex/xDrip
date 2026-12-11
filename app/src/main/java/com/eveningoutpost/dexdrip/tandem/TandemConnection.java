@@ -76,6 +76,24 @@ public class TandemConnection {
     private volatile boolean waitingForCode = false;
     private volatile IobMode iobMode = IobMode.UNKNOWN;
     private volatile long lastRefresh = 0;
+    private volatile boolean sharedAuthMode = false;
+    private static final long SHARED_SETTLE_MS = 4_000;
+    private static final long SHARED_BACKOFF_MS = 10 * 60_000;
+    private volatile long sharedBackoffUntil = 0;
+    private volatile BluetoothPeripheral sharedPeripheral;
+    private volatile long lastAuthTraffic = 0;
+    private volatile boolean sharedConnectPending = false;
+    private final Runnable sharedConnectRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (JoH.msSince(lastAuthTraffic) < SHARED_SETTLE_MS) {
+                handler.postDelayed(this, SHARED_SETTLE_MS);
+                return;
+            }
+            sharedConnectPending = false;
+            if (!connected && !stopped && pump != null && sharedPeripheral != null) pump.onPumpConnected(sharedPeripheral);
+        }
+    };
 
     public volatile String state = "Stopped";
     public volatile String model = null;
@@ -97,13 +115,26 @@ public class TandemConnection {
             // JPAKE pairing needs the full BouncyCastle provider, not Android's stripped one.
             Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME);
             Security.addProvider(new BouncyCastleProvider());
-            pump = new Pump(context, new TandemConfig()
-                    .withPairingCodeType(TandemEntry.pairingCode().length() == 16 ? PairingCodeType.LONG_16CHAR : PairingCodeType.SHORT_6CHAR)
-                    .withUnbondAfterInitialConnectionHardFailuresCount(2));
-            if (TandemEntry.shareWithTconnectApp()) {
+            timber.log.Timber.plant(new timber.log.Timber.DebugTree()); // pumpX2 logs via Timber
+            sharedAuthMode = TandemEntry.useTandemAppPairing();
+            final TandemConfig config = new TandemConfig()
+                    .withPairingCodeType(TandemEntry.pairingCode().length() == 16 ? PairingCodeType.LONG_16CHAR : PairingCodeType.SHORT_6CHAR);
+            if (!sharedAuthMode) {
+                // Never unbond in shared mode: the bond belongs to the official Tandem app.
+                config.withUnbondAfterInitialConnectionHardFailuresCount(2);
+            }
+            pump = new Pump(context, config);
+            if (sharedAuthMode) {
+                pump.enableTconnectAppConnectionSharing();
+                pump.relyOnConnectionSharingForAuthentication();
+                pump.enableSendSharedConnectionResponseMessages();
+            } else if (TandemEntry.shareWithTconnectApp()) {
                 pump.enableTconnectAppConnectionSharing();
             }
             btHandler = TandemBluetoothHandler.getInstance(context, pump, null);
+        } else if (sharedAuthMode != TandemEntry.useTandemAppPairing()) {
+            setState("Connection mode changed: force-stop and reopen xDrip to apply");
+            return;
         }
         if (connected) {
             refresh("start");
@@ -237,6 +268,11 @@ public class TandemConnection {
         @Override
         public void onInitialPumpConnection(BluetoothPeripheral p) {
             peripheral = p;
+            if (sharedAuthMode) {
+                setState("Connected, waiting for the Tandem app to talk to the pump (open it if this persists)");
+                super.onInitialPumpConnection(p);
+                return;
+            }
             // pumpX2 waits for a bond but doesn't start one; without this no system prompt appears.
             if (p.getBondState() != BondState.BONDED) {
                 setState("Accept the Bluetooth pairing request on the phone");
@@ -249,6 +285,10 @@ public class TandemConnection {
         public void onWaitingForPairingCode(BluetoothPeripheral p, AbstractCentralChallengeResponse centralChallenge) {
             peripheral = p;
             challenge = centralChallenge;
+            if (sharedAuthMode) {
+                setState("Pump wants a new pairing; waiting for the Tandem app to reconnect instead");
+                return;
+            }
             waitingForCode = true;
             tryPairWithSavedCode();
         }
@@ -273,15 +313,30 @@ public class TandemConnection {
             waitingForCode = false;
             connectedSince = JoH.tsl();
             super.onPumpConnected(p);
-            setState("Connected");
+            setState(sharedAuthMode ? "Connected via the Tandem app's pairing" : "Connected");
             // Give the API version reply (needed for the battery request) time to arrive.
             handler.postDelayed(() -> refresh("connected"), 2_500);
             handler.removeCallbacks(pollRunnable);
             handler.postDelayed(pollRunnable, POLL_MS);
         }
 
+        // pumpX2 only announces a shared connection if the Tandem app talks first; we may connect earlier.
+        // Speaking during the app's auth handshake makes the pump drop the link, so wait for it to settle.
+        private void markSharedConnected(BluetoothPeripheral p, boolean authTraffic) {
+            if (!sharedAuthMode || connected || stopped || p == null) return;
+            if (authTraffic) {
+                lastAuthTraffic = JoH.tsl();
+                return;
+            }
+            if (JoH.tsl() < sharedBackoffUntil || sharedConnectPending) return;
+            sharedPeripheral = p;
+            sharedConnectPending = true;
+            handler.postDelayed(sharedConnectRunnable, SHARED_SETTLE_MS);
+        }
+
         @Override
         public void onReceiveMessage(BluetoothPeripheral p, Message message) {
+            markSharedConnected(p, message.getClass().getName().contains(".authentication."));
             if (message instanceof ControlIQIOBResponse) {
                 iobMode = IobMode.CONTROL_IQ;
                 onIob(InsulinUnit.from1000To1(((ControlIQIOBResponse) message).getPumpDisplayedIOB()));
@@ -305,12 +360,19 @@ public class TandemConnection {
 
         @Override
         public void onReceiveQualifyingEvent(BluetoothPeripheral p, Set<QualifyingEvent> events) {
+            markSharedConnected(p, false);
             handler.removeCallbacks(eventRunnable);
             handler.postDelayed(eventRunnable, EVENT_DEBOUNCE_MS);
         }
 
         @Override
         public boolean onPumpDisconnected(BluetoothPeripheral p, HciStatus status) {
+            if (sharedAuthMode && connected && JoH.msSince(connectedSince) < 15_000) {
+                sharedBackoffUntil = JoH.tsl() + SHARED_BACKOFF_MS;
+                error("Pump dropped the shared link right after xDrip spoke; listening only for " + (SHARED_BACKOFF_MS / 60_000) + " min");
+            }
+            handler.removeCallbacks(sharedConnectRunnable);
+            sharedConnectPending = false;
             connected = false;
             handler.removeCallbacks(pollRunnable);
             setState(stopped ? "Stopped" : "Disconnected (" + status + "), reconnecting");
