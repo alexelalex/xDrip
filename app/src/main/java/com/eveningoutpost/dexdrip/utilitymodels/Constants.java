@@ -63,6 +63,7 @@ public class Constants {
     public static final int CARELINK_SERVICE_FAILOVER_ID = 1030;
     public static final int GLUPRO_SERVICE_FAILOVER_ID = 1031;
     public static final int LI3_SERVICE_FAILOVER_ID = 1032;
+    public static final int TANDEM_SERVICE_FAILOVER_ID = 1033;
 
     static final int NIGHTSCOUT_ERROR_NOTIFICATION_ID = 2001;
     public static final int HEALTH_CONNECT_RESPONSE_ID = 2002;

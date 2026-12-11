@@ -24,9 +24,13 @@ public class PumpStatus {
     private static String last_json = "";
 
     private static void setValue(String name, double value) {
+        setValue(name, value, JoH.tsl());
+    }
+
+    private static void setValue(String name, double value, long timestamp) {
         if (value < 0) value = -1;
         PersistentStore.setDouble(name, value);
-        PersistentStore.setLong(name + TIME, JoH.tsl());
+        PersistentStore.setLong(name + TIME, timestamp);
     }
 
     private static double getValue(String name) {
@@ -53,6 +57,15 @@ public class PumpStatus {
 
     public static void setBolusIoB(double value) {
         setValue(PUMP_BOLUSIOB, value);
+    }
+
+    // timestamp = when the value was true, so a delayed cloud snapshot expires on time
+    public static void setBolusIoB(double value, long timestamp) {
+        setValue(PUMP_BOLUSIOB, value, timestamp);
+    }
+
+    public static long getBolusIoBTime() {
+        return PersistentStore.getLong(PUMP_BOLUSIOB + TIME);
     }
 
     public static double getBolusIoB() {

@@ -70,6 +70,8 @@ import com.eveningoutpost.dexdrip.cgm.webfollow.WebFollowService;
 import com.eveningoutpost.dexdrip.cgm.carelinkfollow.CareLinkFollowService;
 import com.eveningoutpost.dexdrip.insulin.inpen.InPenEntry;
 import com.eveningoutpost.dexdrip.insulin.inpen.InPenService;
+import com.eveningoutpost.dexdrip.tandem.TandemEntry;
+import com.eveningoutpost.dexdrip.tandem.TandemPumpService;
 import com.eveningoutpost.dexdrip.utils.DexCollectionType;
 import com.eveningoutpost.dexdrip.watch.lefun.LeFunEntry;
 import com.eveningoutpost.dexdrip.watch.lefun.LeFunService;
@@ -135,6 +137,7 @@ public class MegaStatus extends FloatingLocaleActivityWithScreenshot {
     private static final String MIBAND_STATUS = "MiBand";
     private static final String BLUEJAY_STATUS = "BlueJay";
     private static final String INPEN_STATUS = "InPen";
+    private static final String TANDEM_STATUS = "Tandem";
     private static final String NIGHTSCOUT_FOLLOW = "Nightscout Follow";
     private static final String SHARE_FOLLOW = "Dex Share Follow";
     private static final String WEB_FOLLOW = "Web Follower";
@@ -199,6 +202,9 @@ public class MegaStatus extends FloatingLocaleActivityWithScreenshot {
             }
             if (InPenEntry.isEnabled()) {
                 addAsection(INPEN_STATUS,"InPen Status");
+            }
+            if (TandemEntry.isEnabled()) {
+                addAsection(TANDEM_STATUS, "Tandem Pump Status");
             }
             if (Home.get_master_or_follower()) {
                 addAsection(XDRIP_PLUS_SYNC, "xDrip Sync Group");
@@ -281,6 +287,9 @@ public class MegaStatus extends FloatingLocaleActivityWithScreenshot {
                 break;
             case INPEN_STATUS:
                 la.addRows(InPenService.megaStatus());
+                break;
+            case TANDEM_STATUS:
+                la.addRows(TandemPumpService.megaStatus());
                 break;
             case NIGHTSCOUT_FOLLOW:
                 la.addRows(NightscoutFollowService.megaStatus());

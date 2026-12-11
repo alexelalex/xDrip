@@ -913,6 +913,9 @@
             android:name=".insulin.inpen.InPenService"
             android:foregroundServiceType="connectedDevice|location" />
         <service
+            android:name=".tandem.TandemPumpService"
+            android:foregroundServiceType="connectedDevice|dataSync" />
+        <service
             android:name=".cgm.sharefollow.ShareFollowService"
             android:foregroundServiceType="dataSync" />
         <service

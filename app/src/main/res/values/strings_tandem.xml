@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_tandem_screen" translatable="false">Tandem pump IOB</string>
+    <string name="summary_tandem_screen" translatable="false">Live insulin on board from a t:slim X2 / Mobi (Bluetooth, read-only) or Tandem Source</string>
+    <string name="title_tandem_ble_enabled" translatable="false">Connect to pump over Bluetooth</string>
+    <string name="summary_tandem_ble_enabled" translatable="false">Read-only: IOB, battery and cartridge. Never sends insulin commands.</string>
+    <string name="title_tandem_pairing_code" translatable="false">Pump pairing code</string>
+    <string name="summary_tandem_pairing_code" translatable="false">On the pump: Options → Device Settings → Bluetooth Settings → Pair Device. Enter the 6-character code (16 on old firmware).</string>
+    <string name="title_tandem_share_tconnect" translatable="false">Share connection with Tandem app</string>
+    <string name="summary_tandem_share_tconnect" translatable="false">Keep the official t:slim / Mobi app connected on this phone alongside xDrip</string>
+    <string name="title_tandem_source_enabled" translatable="false">Tandem Source cloud fallback</string>
+    <string name="summary_tandem_source_enabled" translatable="false">When Bluetooth has no fresh IOB, use the last bolus IOB uploaded to Tandem Source (often 30+ min behind)</string>
+    <string name="title_tandem_source_email" translatable="false">Tandem Source email</string>
+    <string name="title_tandem_source_password" translatable="false">Tandem Source password</string>
+    <string name="title_tandem_source_region" translatable="false">Tandem Source region</string>
+    <string-array name="tandem_region_entries" translatable="false">
+        <item>United States</item>
+        <item>Europe / rest of world</item>
+    </string-array>
+    <string-array name="tandem_region_values" translatable="false">
+        <item>us</item>
+        <item>eu</item>
+    </string-array>
+</resources>

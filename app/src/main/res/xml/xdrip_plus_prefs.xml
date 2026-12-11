@@ -1259,6 +1259,57 @@
             </PreferenceScreen>
 
             <PreferenceScreen
+            android:icon="@drawable/ic_bluetooth_settings_grey600_48dp"
+            android:key="tandem_screen"
+            android:summary="@string/summary_tandem_screen"
+            android:title="@string/title_tandem_screen">
+            <SwitchPreference
+                android:defaultValue="false"
+                android:key="tandem_ble_enabled"
+                android:summary="@string/summary_tandem_ble_enabled"
+                android:switchTextOff="@string/short_off_text_for_switches"
+                android:switchTextOn="@string/short_on_text_for_switches"
+                android:title="@string/title_tandem_ble_enabled" />
+            <EditTextPreference
+                android:dependency="tandem_ble_enabled"
+                android:key="tandem_pairing_code"
+                android:inputType="textNoSuggestions|textCapCharacters"
+                android:summary="@string/summary_tandem_pairing_code"
+                android:title="@string/title_tandem_pairing_code" />
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:dependency="tandem_ble_enabled"
+                android:key="tandem_share_tconnect"
+                android:summary="@string/summary_tandem_share_tconnect"
+                android:title="@string/title_tandem_share_tconnect" />
+            <SwitchPreference
+                android:defaultValue="false"
+                android:key="tandem_source_enabled"
+                android:summary="@string/summary_tandem_source_enabled"
+                android:switchTextOff="@string/short_off_text_for_switches"
+                android:switchTextOn="@string/short_on_text_for_switches"
+                android:title="@string/title_tandem_source_enabled" />
+            <ListPreference
+                android:defaultValue="us"
+                android:dependency="tandem_source_enabled"
+                android:entries="@array/tandem_region_entries"
+                android:entryValues="@array/tandem_region_values"
+                android:key="tandem_source_region"
+                android:summary="%s"
+                android:title="@string/title_tandem_source_region" />
+            <EditTextPreference
+                android:dependency="tandem_source_enabled"
+                android:inputType="textEmailAddress"
+                android:key="tandem_source_email"
+                android:title="@string/title_tandem_source_email" />
+            <EditTextPreference
+                android:dependency="tandem_source_enabled"
+                android:inputType="textPassword"
+                android:key="tandem_source_password"
+                android:title="@string/title_tandem_source_password" />
+            </PreferenceScreen>
+
+            <PreferenceScreen
             android:icon="@drawable/ic_mode_edit_grey_600_48dp"
             android:key="inpen_screen"
             android:summary="@string/summary_inpen_screen"

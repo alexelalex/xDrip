@@ -84,6 +84,7 @@ import com.eveningoutpost.dexdrip.cloud.nightlite.NightLiteQR;
 import com.eveningoutpost.dexdrip.healthconnect.HealthConnectEntry;
 import com.eveningoutpost.dexdrip.healthconnect.HealthGamut;
 import com.eveningoutpost.dexdrip.insulin.inpen.InPenEntry;
+import com.eveningoutpost.dexdrip.tandem.TandemEntry;
 import com.eveningoutpost.dexdrip.nocturne.NocturneConnectHelper;
 import com.eveningoutpost.dexdrip.models.DesertSync;
 import com.eveningoutpost.dexdrip.models.JoH;
@@ -1624,6 +1625,19 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
             }
 
 
+
+            final Preference.OnPreferenceChangeListener tandemChanged = (preference, newValue) -> {
+                if (TandemEntry.PREF_BLE_ENABLED.equals(preference.getKey()) && (boolean) newValue) {
+                    LocationHelper.requestLocationForBluetooth((Activity) preference.getContext());
+                }
+                Inevitable.task("tandem-prefs", 500, TandemEntry::settingsChanged); // after the value is saved
+                return true;
+            };
+            for (final String key : new String[]{TandemEntry.PREF_BLE_ENABLED, TandemEntry.PREF_PAIRING_CODE, TandemEntry.PREF_SHARE_TCONNECT,
+                    TandemEntry.PREF_SOURCE_ENABLED, TandemEntry.PREF_SOURCE_EMAIL, TandemEntry.PREF_SOURCE_PASSWORD, TandemEntry.PREF_SOURCE_REGION}) {
+                final Preference pref = findPreference(key);
+                if (pref != null) pref.setOnPreferenceChangeListener(tandemChanged);
+            }
 
             final Preference scanShare = findPreference("scan_share2_barcode");
             final EditTextPreference transmitterId = (EditTextPreference) findPreference("dex_txid");
