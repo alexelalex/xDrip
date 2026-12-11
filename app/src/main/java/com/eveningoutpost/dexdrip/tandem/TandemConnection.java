@@ -77,23 +77,16 @@ public class TandemConnection {
     private volatile IobMode iobMode = IobMode.UNKNOWN;
     private volatile long lastRefresh = 0;
     private volatile boolean sharedAuthMode = false;
-    private static final long SHARED_SETTLE_MS = 4_000;
-    private static final long SHARED_BACKOFF_MS = 10 * 60_000;
+    private volatile boolean listening = false;
+    private volatile boolean linkActive = false;
+    // Shared mode: the Tandem app doesn't know our transaction ids, so only ask while it is quiet.
+    private static final long SHARED_QUIET_MS = 30_000;
+    private static final long SHARED_BACKOFF_MS = 30 * 60_000;
+    private static final long SHARED_STATUS_EVERY_MS = 30 * 60_000;
+    private volatile long lastOtherTraffic = 0;
+    private volatile long lastOwnSend = 0;
+    private volatile long lastSharedStatus = 0;
     private volatile long sharedBackoffUntil = 0;
-    private volatile BluetoothPeripheral sharedPeripheral;
-    private volatile long lastAuthTraffic = 0;
-    private volatile boolean sharedConnectPending = false;
-    private final Runnable sharedConnectRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (JoH.msSince(lastAuthTraffic) < SHARED_SETTLE_MS) {
-                handler.postDelayed(this, SHARED_SETTLE_MS);
-                return;
-            }
-            sharedConnectPending = false;
-            if (!connected && !stopped && pump != null && sharedPeripheral != null) pump.onPumpConnected(sharedPeripheral);
-        }
-    };
 
     public volatile String state = "Stopped";
     public volatile String model = null;
@@ -144,6 +137,9 @@ public class TandemConnection {
             tryPairWithSavedCode();
             return;
         }
+        if (linkActive) {
+            return; // a connection attempt or idle shared link is already in progress
+        }
         setState("Scanning for pump");
         handler.post(() -> {
             try {
@@ -163,6 +159,8 @@ public class TandemConnection {
             UserError.Log.e(TAG, "stop: " + t);
         }
         connected = false;
+        listening = false;
+        linkActive = false;
         setState("Stopped");
     }
 
@@ -174,11 +172,15 @@ public class TandemConnection {
     }
 
     public boolean isConnected() {
-        return connected;
+        return connected || listening;
     }
 
     // Backstop for missed pump events; also used by the service's periodic wakeup.
     public void refresh(String reason) {
+        if (sharedAuthMode) {
+            sharedRefresh(reason);
+            return;
+        }
         if (stopped || !connected || peripheral == null) return;
         if (JoH.msSince(lastRefresh) < MIN_REFRESH_GAP_MS) return;
         lastRefresh = JoH.tsl();
@@ -200,10 +202,29 @@ public class TandemConnection {
         send(new InsulinStatusRequest(), delay + REQUEST_SPACING_MS);
     }
 
+    private void sharedRefresh(String reason) {
+        if (stopped || !listening || peripheral == null || JoH.tsl() < sharedBackoffUntil) return;
+        final long quiet = JoH.msSince(lastOtherTraffic);
+        if (quiet < SHARED_QUIET_MS) {
+            handler.removeCallbacks(eventRunnable);
+            handler.postDelayed(eventRunnable, SHARED_QUIET_MS - quiet + 500);
+            return;
+        }
+        if (JoH.msSince(lastRefresh) < MIN_REFRESH_GAP_MS) return;
+        lastRefresh = JoH.tsl();
+        lastOwnSend = lastRefresh;
+        UserError.Log.d(TAG, "shared refresh: " + reason);
+        send(iobMode == IobMode.NON_CONTROL_IQ ? new NonControlIQIOBRequest() : new ControlIQIOBRequest(), 0);
+        if (JoH.msSince(lastSharedStatus) > SHARED_STATUS_EVERY_MS) {
+            lastSharedStatus = JoH.tsl();
+            send(new InsulinStatusRequest(), REQUEST_SPACING_MS);
+        }
+    }
+
     private final Runnable pollRunnable = new Runnable() {
         @Override
         public void run() {
-            if (stopped || !connected) return;
+            if (stopped || !isConnected()) return;
             refresh("poll");
             handler.postDelayed(this, POLL_MS);
         }
@@ -262,6 +283,7 @@ public class TandemConnection {
         public boolean onPumpDiscovered(BluetoothPeripheral p, ScanResult scanResult, PumpReadyState readyState) {
             if (stopped) return false;
             setState("Found " + p.getName() + ", connecting");
+            linkActive = true;
             return super.onPumpDiscovered(p, scanResult, readyState);
         }
 
@@ -309,6 +331,9 @@ public class TandemConnection {
         @Override
         public void onPumpConnected(BluetoothPeripheral p) {
             peripheral = p;
+            if (sharedAuthMode) {
+                return; // listen-only: skip pumpX2's startup requests
+            }
             connected = true;
             waitingForCode = false;
             connectedSince = JoH.tsl();
@@ -320,23 +345,19 @@ public class TandemConnection {
             handler.postDelayed(pollRunnable, POLL_MS);
         }
 
-        // pumpX2 only announces a shared connection if the Tandem app talks first; we may connect earlier.
-        // Speaking during the app's auth handshake makes the pump drop the link, so wait for it to settle.
-        private void markSharedConnected(BluetoothPeripheral p, boolean authTraffic) {
-            if (!sharedAuthMode || connected || stopped || p == null) return;
-            if (authTraffic) {
-                lastAuthTraffic = JoH.tsl();
-                return;
-            }
-            if (JoH.tsl() < sharedBackoffUntil || sharedConnectPending) return;
-            sharedPeripheral = p;
-            sharedConnectPending = true;
-            handler.postDelayed(sharedConnectRunnable, SHARED_SETTLE_MS);
-        }
 
         @Override
         public void onReceiveMessage(BluetoothPeripheral p, Message message) {
-            markSharedConnected(p, message.getClass().getName().contains(".authentication."));
+            if (sharedAuthMode) {
+                if (JoH.msSince(lastOwnSend) > 3_000) lastOtherTraffic = JoH.tsl();
+                if (!listening) {
+                    listening = true;
+                    connectedSince = JoH.tsl();
+                    setState("Connected through the Tandem app's link");
+                    handler.removeCallbacks(pollRunnable);
+                    handler.postDelayed(pollRunnable, POLL_MS);
+                }
+            }
             if (message instanceof ControlIQIOBResponse) {
                 iobMode = IobMode.CONTROL_IQ;
                 onIob(InsulinUnit.from1000To1(((ControlIQIOBResponse) message).getPumpDisplayedIOB()));
@@ -360,19 +381,18 @@ public class TandemConnection {
 
         @Override
         public void onReceiveQualifyingEvent(BluetoothPeripheral p, Set<QualifyingEvent> events) {
-            markSharedConnected(p, false);
             handler.removeCallbacks(eventRunnable);
             handler.postDelayed(eventRunnable, EVENT_DEBOUNCE_MS);
         }
 
         @Override
         public boolean onPumpDisconnected(BluetoothPeripheral p, HciStatus status) {
-            if (sharedAuthMode && connected && JoH.msSince(connectedSince) < 15_000) {
+            if (sharedAuthMode && listening && JoH.msSince(lastOwnSend) < 10_000) {
                 sharedBackoffUntil = JoH.tsl() + SHARED_BACKOFF_MS;
-                error("Pump dropped the shared link right after xDrip spoke; listening only for " + (SHARED_BACKOFF_MS / 60_000) + " min");
+                error("Pump dropped the link right after xDrip asked; listening only for 30 min");
             }
-            handler.removeCallbacks(sharedConnectRunnable);
-            sharedConnectPending = false;
+            listening = false;
+            linkActive = false;
             connected = false;
             handler.removeCallbacks(pollRunnable);
             setState(stopped ? "Stopped" : "Disconnected (" + status + "), reconnecting");
